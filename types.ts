@@ -21,7 +21,8 @@ export type MovieKey =
   | 'Interstellar' 
   | 'Dunkirk' 
   | 'Tenet' 
-  | 'Oppenheimer';
+  | 'Oppenheimer'
+  | 'The Odyssey';
 
 export interface MovieMetadata {
   year: number;

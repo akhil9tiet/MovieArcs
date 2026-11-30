@@ -48,6 +48,7 @@ export const movieMetadata: Record<MovieKey, MovieMetadata> = {
   'Dunkirk': { year: 2017, boxOffice: 527016307, imdbRating: 7.9, genre: "War, Drama, Thriller" },
   'Tenet': { year: 2020, boxOffice: 365304105, imdbRating: 7.3, genre: "Science Fiction, Action, Thriller" },
   'Oppenheimer': { year: 2023, boxOffice: 960428540, imdbRating: 8.4, genre: "Biographical Drama, Historical" },
+  'The Odyssey': { year: 2026, boxOffice: 1806000000, imdbRating: 8.4, genre: "Action, Adventure, Drama" },
 };
 
 export const followingData: DetailedDataPoint[] = [
@@ -374,6 +375,33 @@ export const oppenheimerData: DetailedDataPoint[] = [
   { x: 24, value: -5, label: "Chain reaction of destruction", emotion: "Prophecy" },
 ];
 
+export const theOdysseyData: DetailedDataPoint[] = [
+  { x: 1, value: 4, label: "Troy falls, Odysseus sails for home", emotion: "Triumph" },
+  { x: 2, value: -2, label: "The Cicones raid turns bloody", emotion: "Hubris" },
+  { x: 3, value: -4, label: "Lotus-Eaters make the crew forget home", emotion: "Lure" },
+  { x: 4, value: -6, label: "Trapped in the Cyclops's cave", emotion: "Terror" },
+  { x: 5, value: 3, label: "\"Nobody\" blinds Polyphemus", emotion: "Cunning" },
+  { x: 6, value: -5, label: "Polyphemus's curse, Poseidon's wrath", emotion: "Doom" },
+  { x: 7, value: -7, label: "The crew opens Aeolus's bag of winds", emotion: "Betrayal" },
+  { x: 8, value: -8, label: "Laestrygonians destroy the fleet", emotion: "Slaughter" },
+  { x: 9, value: -6, label: "Circe turns the crew to swine", emotion: "Enchantment" },
+  { x: 10, value: 0, label: "A year on Circe's island", emotion: "Comfort" },
+  { x: 11, value: -5, label: "Descent to the Underworld, Tiresias's prophecy", emotion: "Foreboding" },
+  { x: 12, value: -3, label: "The Sirens' song", emotion: "Temptation" },
+  { x: 13, value: -8, label: "Scylla and Charybdis take six men", emotion: "Sacrifice" },
+  { x: 14, value: -9, label: "The Sun God's cattle, Zeus's storm", emotion: "Ruin" },
+  { x: 15, value: -6, label: "Alone on the sea, Calypso's island", emotion: "Captivity" },
+  { x: 16, value: -3, label: "Seven years with Calypso", emotion: "Longing" },
+  { x: 17, value: -7, label: "The raft, Poseidon's final storm", emotion: "Wrath" },
+  { x: 18, value: -2, label: "Washed ashore in Phaeacia", emotion: "Exhaustion" },
+  { x: 19, value: 2, label: "Odysseus weeps at the bard's song", emotion: "Memory" },
+  { x: 20, value: 6, label: "The Phaeacians sail him home, Ithaca at last", emotion: "Homecoming" },
+  { x: 21, value: -4, label: "Disguised as a beggar, the suitors' scorn", emotion: "Humiliation" },
+  { x: 22, value: 5, label: "Penelope's bow contest", emotion: "Reckoning" },
+  { x: 23, value: 7, label: "The slaughter of the suitors", emotion: "Vengeance" },
+  { x: 24, value: 9, label: "Reunion with Penelope, the olive-tree bed", emotion: "Home" },
+];
+
 export const movies: MovieKey[] = [
   'Following',
   'Memento',
@@ -386,7 +414,8 @@ export const movies: MovieKey[] = [
   'Interstellar',
   'Dunkirk',
   'Tenet',
-  'Oppenheimer'
+  'Oppenheimer',
+  'The Odyssey'
 ];
 
 export const cardBackgroundSections = [
@@ -486,6 +515,7 @@ export const getMovieData = (movie: MovieKey): DetailedDataPoint[] => {
     case 'Dunkirk': return dunkirkData;
     case 'Tenet': return tenetData;
     case 'Oppenheimer': return oppenheimerData;
+    case 'The Odyssey': return theOdysseyData;
     default: return inceptionData;
   }
 };
