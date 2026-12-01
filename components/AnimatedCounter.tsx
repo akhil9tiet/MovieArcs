@@ -1,6 +1,6 @@
 
 import React, { useEffect, useRef } from "react";
-import { useSpring, useMotionValue } from "framer-motion";
+import { useSpring, useMotionValue } from "motion/react";
 
 interface AnimatedCounterProps {
   value: number;
@@ -54,4 +54,4 @@ const AnimatedCounter: React.FC<AnimatedCounterProps> = ({ value, type = 'number
   return <span ref={ref} className={className}>{getInitial()}</span>;
 };
 
-export default AnimatedCounter;
+export default React.memo(AnimatedCounter);

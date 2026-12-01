@@ -1,64 +1,145 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import LineChart from './LineChart';
 import AnimatedCounter from './AnimatedCounter';
 import { movies, getMovieData, movieColors, getMovieYear, storyArcData, cardBackgroundSections, movieMetadata } from '../data';
 import { MovieKey } from '../types';
 
+const NAVIGATION_TRANSITION_MS = 720;
+
+const getGenreColors = (movie: MovieKey) => {
+    const color = movieColors[movie];
+    return movieMetadata[movie].genre.split(', ').map(genre => {
+        const section = cardBackgroundSections.find(item => item.genre === genre);
+        return section ? section.color : color;
+    });
+};
+
+const getCardGradient = (movie: MovieKey) => {
+    const metadata = movieMetadata[movie];
+    const genres = metadata.genre.split(', ');
+    const stops = cardBackgroundSections.map((section, index) => {
+        const startAngle = (index / cardBackgroundSections.length) * 360;
+        const endAngle = ((index + 1) / cardBackgroundSections.length) * 360;
+        const color = genres.includes(section.genre) ? section.color : 'transparent';
+        return `${color} ${startAngle}deg ${endAngle}deg`;
+    });
+
+    return `conic-gradient(from 0deg, ${stops.join(', ')})`;
+};
+
+const genreColorsByMovie = new Map(movies.map(movie => [movie, getGenreColors(movie)] as const));
+const cardGradientsByMovie = new Map(movies.map(movie => [movie, getCardGradient(movie)] as const));
+
 const IsometricStackView: React.FC = () => {
     const [activeIndex, setActiveIndex] = useState(0);
     const containerRef = useRef<HTMLDivElement>(null);
-    const lastScrollTime = useRef(0);
+    const activeIndexRef = useRef(0);
+    const navigationLocked = useRef(false);
+    const navigationTimeout = useRef<number | null>(null);
+    const wheelDelta = useRef(0);
 
-    const handleWheel = (e: WheelEvent) => {
-        const now = Date.now();
-        if (now - lastScrollTime.current < 50) return; 
-        
-        if (Math.abs(e.deltaY) > 5) {
-            lastScrollTime.current = now;
-            if (e.deltaY > 0) {
-                setActiveIndex(prev => Math.min(prev + 1, movies.length - 1));
-            } else {
-                setActiveIndex(prev => Math.max(prev - 1, 0));
-            }
-        }
-    };
+    const navigateTo = useCallback((index: number) => {
+        const nextIndex = Math.max(0, Math.min(index, movies.length - 1));
+        if (nextIndex === activeIndexRef.current) return;
+
+        activeIndexRef.current = nextIndex;
+        setActiveIndex(nextIndex);
+    }, []);
+
+    const navigateBy = useCallback((direction: -1 | 1) => {
+        if (navigationLocked.current) return;
+
+        const nextIndex = Math.max(0, Math.min(activeIndexRef.current + direction, movies.length - 1));
+        if (nextIndex === activeIndexRef.current) return;
+
+        navigationLocked.current = true;
+        navigateTo(nextIndex);
+        navigationTimeout.current = window.setTimeout(() => {
+            navigationLocked.current = false;
+            navigationTimeout.current = null;
+        }, NAVIGATION_TRANSITION_MS);
+    }, [navigateTo]);
 
     useEffect(() => {
         const container = containerRef.current;
-        if (container) {
-            container.addEventListener('wheel', handleWheel, { passive: false });
+        if (!container) return;
+
+        const handleWheel = (event: WheelEvent) => {
+            event.preventDefault();
+            if (navigationLocked.current) return;
+
+            const multiplier = event.deltaMode === 1
+                ? 16
+                : event.deltaMode === 2
+                    ? container.clientHeight
+                    : 1;
+            const delta = event.deltaY * multiplier;
+            if (Math.abs(delta) < 1) return;
+
+            if (wheelDelta.current !== 0 && Math.sign(wheelDelta.current) !== Math.sign(delta)) {
+                wheelDelta.current = 0;
+            }
+            wheelDelta.current += delta;
+
+            if (Math.abs(wheelDelta.current) >= 48) {
+                const direction = wheelDelta.current > 0 ? 1 : -1;
+                wheelDelta.current = 0;
+                navigateBy(direction);
+            }
+        };
+
+        container.addEventListener('wheel', handleWheel, { passive: false });
+        return () => container.removeEventListener('wheel', handleWheel);
+    }, [navigateBy]);
+
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+            const target = event.target;
+            if (target instanceof HTMLElement && (
+                target.isContentEditable || target.closest('input, textarea, select, [contenteditable="true"]')
+            )) return;
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                navigateBy(1);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                navigateBy(-1);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [navigateBy]);
+
+    useEffect(() => () => {
+        if (navigationTimeout.current !== null) {
+            window.clearTimeout(navigationTimeout.current);
         }
-        return () => container?.removeEventListener('wheel', handleWheel);
     }, []);
 
-    const getCardGradient = (movie: MovieKey) => {
-        const metadata = movieMetadata[movie];
-        if (!metadata) return 'none';
-        const genres = metadata.genre.split(', ');
-        
-        const stops = cardBackgroundSections.map((section, index) => {
-            const startAngle = (index / 22) * 360;
-            const endAngle = ((index + 1) / 22) * 360;
-            const isActive = genres.includes(section.genre);
-            const color = isActive ? section.color : 'transparent';
-            return `${color} ${startAngle}deg ${endAngle}deg`;
-        });
-
-        return `conic-gradient(from 0deg, ${stops.join(', ')})`;
-    };
-
     return (
-        <div ref={containerRef} style={{ 
-            width: '100%', 
-            height: '100vh', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            overflow: 'hidden', 
-            position: 'relative', 
-            backgroundColor: 'var(--bg-main)' 
-        }}>
+        <div
+            ref={containerRef}
+            className="isometric-stack-enter"
+            role="region"
+            aria-label="Isometric movie timeline"
+            aria-keyshortcuts="ArrowUp ArrowDown"
+            tabIndex={0}
+            style={{
+                width: '100%',
+                height: '100vh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                position: 'relative',
+                backgroundColor: 'var(--bg-main)'
+            }}
+        >
             
             {/* 3D Scene Container */}
             <div 
@@ -82,10 +163,7 @@ const IsometricStackView: React.FC = () => {
                     if (!metadata) return null;
                     const genresList = metadata.genre.split(', ');
 
-                    const genreColors = genresList.map(genre => {
-                        const section = cardBackgroundSections.find(s => s.genre === genre);
-                        return section ? section.color : color;
-                    });
+                    const genreColors = genreColorsByMovie.get(movie)!;
                     
                     const spacingZ = -400; 
                     const spacingX = 40; 
@@ -118,29 +196,30 @@ const IsometricStackView: React.FC = () => {
                         transform: `translate3d(${translateX}px, ${translateY}px, ${translateZ}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`,
                         zIndex: 100 - index,
                         opacity: opacity,
-                        transition: 'transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease',
                         pointerEvents: isActive ? 'auto' : 'none', 
                         position: 'absolute',
                         width: '750px',
                         height: '520px',
-                        transformOrigin: 'center center'
+                        transformOrigin: 'center center',
+                        willChange: Math.abs(offset) <= 3 ? 'transform, opacity' : 'auto',
+                        backfaceVisibility: 'hidden'
                     };
 
                     const data = getMovieData(movie);
-                    const gradientBackground = getCardGradient(movie);
+                    const gradientBackground = cardGradientsByMovie.get(movie)!;
 
                     return (
                         <div 
                             key={movie}
+                            className="isometric-stack-card"
                             style={cardStyle}
-                            onClick={() => setActiveIndex(index)}
+                            onClick={() => navigateTo(index)}
                         >
-                            <div className={`movie-card animate-card-entry ${isActive ? 'animate-strobe' : ''}`} style={{ 
+                            <div className="movie-card" style={{
                                 width: '100%', 
                                 height: '100%',
                                 backgroundColor: isActive ? 'white' : 'var(--slate-50)',
-                                opacity: isActive ? 1 : 0.9,
-                                filter: isActive ? 'none' : 'grayscale(0.2)'
+                                opacity: isActive ? 1 : 0.9
                             }}>
                                 <div 
                                     className="card-gradient-bg"
@@ -250,7 +329,7 @@ const IsometricStackView: React.FC = () => {
                                 opacity: index === activeIndex ? 1 : 0.4,
                                 transform: index === activeIndex ? 'translateX(0)' : 'translateX(10px)'
                             }}
-                            onClick={() => setActiveIndex(index)}
+                            onClick={() => navigateTo(index)}
                         >
                              <div 
                                 style={{ 
@@ -271,7 +350,7 @@ const IsometricStackView: React.FC = () => {
 
             {/* Instructions */}
             <div style={{ position: 'absolute', bottom: '2rem', left: '50%', transform: 'translateX(-50%)', color: 'var(--slate-400)', fontSize: '0.875rem', fontWeight: 500, letterSpacing: '0.05em', userSelect: 'none', pointerEvents: 'none' }}>
-                SCROLL TO NAVIGATE CHRONOLOGY
+                SCROLL OR USE UP / DOWN ARROW KEYS
             </div>
         </div>
     );
