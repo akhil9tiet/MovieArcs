@@ -1,6 +1,6 @@
 import { useEffect, useState, RefObject } from 'react';
 
-export const useResizeObserver = (ref: RefObject<HTMLElement>) => {
+export const useResizeObserver = (ref: RefObject<HTMLElement | null>) => {
   const [dimensions, setDimensions] = useState<DOMRectReadOnly | null>(null);
 
   useEffect(() => {
