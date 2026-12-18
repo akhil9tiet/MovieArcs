@@ -1,6 +1,10 @@
 
 import React, { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
+// d3-transition patches Selection.prototype.transition as a side effect;
+// the d3 umbrella package is sideEffects:false, so without this import
+// Rollup tree-shakes it away and .transition() throws at runtime.
+import 'd3-transition';
 import { movies, getMovieData, storyArcData, movieMetadata, movieColors } from '../data';
 import { useResizeObserver } from '../hooks/useResizeObserver';
 import { DataPoint } from '../types';
@@ -168,7 +172,7 @@ const CorrelationChart: React.FC = () => {
       .attr("stroke", "white")
       .attr("stroke-width", 3)
       .on("mouseover", (event, d) => {
-        d3.select(event.currentTarget).transition().duration(200).attr("r", 14);
+        d3.select(event.currentTarget as SVGCircleElement).transition().duration(200).attr("r", 14);
         tooltip.style("visibility", "visible")
           .html(`
             <div class="font-black text-xs uppercase opacity-60 mb-1">Movie Analysis</div>
@@ -189,7 +193,7 @@ const CorrelationChart: React.FC = () => {
                .style("left", (event.clientX - rect.left + 20) + "px");
       })
       .on("mouseout", (event) => {
-        d3.select(event.currentTarget).transition().duration(200).attr("r", 10);
+        d3.select(event.currentTarget as SVGCircleElement).transition().duration(200).attr("r", 10);
         tooltip.style("visibility", "hidden");
       })
       .transition()
