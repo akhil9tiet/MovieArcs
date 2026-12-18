@@ -1,6 +1,10 @@
 
 import React, { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
+// d3-transition patches Selection.prototype.transition as a side effect;
+// the d3 umbrella package is sideEffects:false, so without this import
+// Rollup tree-shakes it away and .transition() throws at runtime.
+import 'd3-transition';
 import { DetailedDataPoint, Margin, MovieKey } from '../types';
 import { useResizeObserver } from '../hooks/useResizeObserver';
 import { movieColors, movies, getMovieData } from '../data';
